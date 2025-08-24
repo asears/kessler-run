@@ -65,24 +65,50 @@ class Star(pygame.sprite.Sprite):
 class Earth(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
-        # Make the Earth larger
-        self.size = int(WIDTH * 1.8)
+        # Make Earth a more reasonable size
+        self.size = int(WIDTH * 1.2)
         self.image = pygame.Surface((self.size, self.size)).convert_alpha()
         self.image.fill((0,0,0,0))
         
-        # Draw atmosphere glow
-        for i in range(20):
-            alpha = int(255 * (1 - i/20))
+        # Create lens flare effect
+        flare_surface = pygame.Surface((self.size, self.size), pygame.SRCALPHA)
+        flare_center = (int(self.size/2), int(self.size/4))  # Position flare above Earth
+        for i in range(30):
+            alpha = int(100 * (1 - i/30))
+            radius = i * 3
+            pygame.draw.circle(flare_surface, (255, 255, 220, alpha), flare_center, radius)
+        self.image.blit(flare_surface, (0,0))
+        
+        # Draw atmosphere glow with more subtle gradients
+        for i in range(30):
+            alpha = int(180 * (1 - (i/30)**2))  # Quadratic falloff for smoother gradient
             atmosphere = pygame.Surface((self.size, self.size), pygame.SRCALPHA)
             radius = int(self.size/2) + i*2
-            pygame.draw.circle(atmosphere, (100, 150, 255, alpha), 
+            glow_color = (
+                100 + int(50 * (1-i/30)),  # More blue at edge
+                150 + int(50 * (1-i/30)),  # More intense near Earth
+                255,
+                alpha
+            )
+            pygame.draw.circle(atmosphere, glow_color,
                              (int(self.size/2), int(self.size/2)), radius)
             self.image.blit(atmosphere, (0,0))
 
-        # Draw base Earth sphere
+        # Draw base Earth sphere with slight color variation
         earth_radius = int(self.size/2)
-        pygame.draw.circle(self.image, (0, 100, 255), 
-                         (int(self.size/2), int(self.size/2)), earth_radius)
+        base_color = (0, 100, 255)
+        
+        # Create a slightly darker edge for 3D effect
+        for r in range(earth_radius, 0, -1):
+            # Calculate darkness factor, clamped between 0 and 1
+            darkness = max(0.0, min(1.0, 1.0 - (earth_radius - r) / (earth_radius * 0.2)))
+            color = (
+                max(0, min(255, int(base_color[0] * darkness))),
+                max(0, min(255, int(base_color[1] * darkness))),
+                max(0, min(255, int(base_color[2] * darkness)))
+            )
+            pygame.draw.circle(self.image, color,
+                             (int(self.size/2), int(self.size/2)), r)
 
         # Draw continents
         continents = [
@@ -102,30 +128,55 @@ class Earth(pygame.sprite.Sprite):
             points = [(int(x * self.size), int(y * self.size)) for x, y in continent]
             pygame.draw.polygon(self.image, (34, 139, 34), points)  # Forest green
 
-        # Draw cloud layers
+        # Draw more detailed cloud layers
         self.clouds = []
-        for _ in range(3):
+        # Create multiple cloud layers with different characteristics
+        cloud_configs = [
+            (30, 30, earth_radius//10, earth_radius//5, 0.3),  # (count, alpha, min_size, max_size, speed)
+            (20, 40, earth_radius//8, earth_radius//3, 0.2),
+            (15, 50, earth_radius//6, earth_radius//2, 0.1)
+        ]
+        
+        for count, base_alpha, min_size, max_size, speed in cloud_configs:
             cloud = pygame.Surface((self.size, self.size), pygame.SRCALPHA)
-            for _ in range(20):
+            
+            for _ in range(count):
                 x = random.randint(0, self.size)
                 y = random.randint(0, self.size)
-                size = random.randint(earth_radius//8, earth_radius//4)
-                pygame.draw.circle(cloud, (255, 255, 255, 40), (x, y), size)
-            self.clouds.append({"surface": cloud, "offset": 0})
+                base_size = random.randint(min_size, max_size)
+                
+                # Create a more natural cloud shape with multiple overlapping circles
+                for i in range(3):
+                    offset_x = random.randint(-base_size//4, base_size//4)
+                    offset_y = random.randint(-base_size//4, base_size//4)
+                    size = int(base_size * random.uniform(0.7, 1.0))
+                    alpha = max(10, min(255, base_alpha + random.randint(-10, 10)))  # Clamp between 10 and 255
+                    pygame.draw.circle(cloud, (255, 255, 255, alpha), 
+                                    (x + offset_x, y + offset_y), size)
+                
+            self.clouds.append({
+                "surface": cloud,
+                "offset": random.uniform(0, self.size),
+                "speed": speed
+            })
 
-        self.rect = self.image.get_rect(center=(WIDTH / 2, HEIGHT + self.size * 0.2))
+        # Position Earth lower to show more curvature
+        self.rect = self.image.get_rect(center=(WIDTH / 2, HEIGHT + self.size * 0.4))
         self.base_image = self.image.copy()
-        self.cloud_speed = 0.5
+        # Cloud movement will now use individual speeds per layer
 
     def update(self, *args, **kwargs):
         self.image = self.base_image.copy()
         
-        # Animate clouds
+        # Animate clouds with individual speeds
         for cloud in self.clouds:
-            cloud["offset"] = (cloud["offset"] + self.cloud_speed) % self.size
+            # Update offset using cloud's specific speed
+            cloud["offset"] = (cloud["offset"] + cloud["speed"]) % self.size
             offset_surface = pygame.Surface((self.size, self.size), pygame.SRCALPHA)
+            # Create continuous cloud movement
             offset_surface.blit(cloud["surface"], (-cloud["offset"], 0))
             offset_surface.blit(cloud["surface"], (self.size - cloud["offset"], 0))
+            # Apply the cloud layer
             self.image.blit(offset_surface, (0, 0))
 
 class Satellite(pygame.sprite.Sprite):

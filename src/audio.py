@@ -14,28 +14,28 @@ def generate_background_music():
     snare = WhiteNoise().to_audio_segment(duration=100).apply_gain(-15).fade_out(50)
 
     # Generate a hi-hat sound
-    hi_hat = WhiteNoise().to_audio_segment(duration=50).high_pass_filter(10000).apply_gain(-20).fade_out(25)
+    # hi_hat = WhiteNoise().to_audio_segment(duration=50).high_pass_filter(10000).apply_gain(-20).fade_out(25)
 
     # Create a simple beat pattern
     beat = AudioSegment.silent(duration=beat_duration * 4)
     for i in range(4):
         beat = beat.overlay(kick, position=i * beat_duration)
         beat = beat.overlay(snare, position=(i + 0.5) * beat_duration)
-        beat = beat.overlay(hi_hat, position=(i + 0.25) * beat_duration)
-        beat = beat.overlay(hi_hat, position=(i + 0.75) * beat_duration)
+        # beat = beat.overlay(hi_hat, position=(i + 0.25) * beat_duration)
+        # beat = beat.overlay(hi_hat, position=(i + 0.75) * beat_duration)
 
     beat = beat * 2 # 8 beats
 
     # Generate a more ambient, spacey tune
     bass = Sawtooth(110).to_audio_segment(duration=beat_duration * 8).fade_in(1000).fade_out(1000) - 10
     harmony = Square(220).to_audio_segment(duration=beat_duration * 8).fade_in(1000).fade_out(1000) - 15
-    melody = Triangle(440).to_audio_segment(duration=beat_duration * 8).fade_in(1000).fade_out(1000) - 20
+    # melody = Triangle(440).to_audio_segment(duration=beat_duration * 8).fade_in(1000).fade_out(1000) - 20
     
-    background_music = bass.overlay(harmony).overlay(melody).overlay(beat)
+    background_music = bass.overlay(harmony).overlay(beat) #.overlay(melody)
     
     # Add some guitar
-    guitar = Sine(330).to_audio_segment(duration=beat_duration * 2).fade_in(500).fade_out(500) - 12
-    background_music = background_music.overlay(guitar, position=beat_duration * 4)
+    # guitar = Sine(330).to_audio_segment(duration=beat_duration * 2).fade_in(500).fade_out(500) - 12
+    # background_music = background_music.overlay(guitar, position=beat_duration * 4)
 
     # Export to a buffer
     buf = io.BytesIO()
@@ -56,8 +56,8 @@ def generate_collision_sound():
 def generate_pan_hit_sound():
     # Simulate a pan hit with a spoon
     spoon_hit = Square(1500).to_audio_segment(duration=50).apply_gain(-10)
-    pan_reverb = Sine(200).to_audio_segment(duration=300).apply_gain(-20).fade_out(250)
-    pan_hit_sound = spoon_hit.overlay(pan_reverb)
+   #  pan_reverb = Sine(200).to_audio_segment(duration=300).apply_gain(-20).fade_out(250)
+    pan_hit_sound = spoon_hit# .overlay(pan_reverb)
 
     # Export to a buffer
     buf = io.BytesIO()

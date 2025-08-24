@@ -1,6 +1,6 @@
 import asyncio
 import pygame
-from panda3d.core import WindowProperties, GraphicsPipe, GraphicsEngine, FrameBufferProperties
+# from panda3d.core import WindowProperties, GraphicsPipe, GraphicsEngine, FrameBufferProperties
 from direct.showbase.ShowBase import ShowBase
 from settings import WIDTH, HEIGHT, TITLE, FPS
 from sprites import Player, Debris, Star, Earth, Satellite, GreenScreenLCD, Asteroid, AbandonedShip
@@ -13,10 +13,10 @@ class PandaGame(ShowBase):
         ShowBase.__init__(self, windowType='none')
 
         # Open a new window, but tell it that we are going to draw into it externally.
-        props = WindowProperties.getDefault()
-        props.set_size(self.pygame_screen.get_width(), self.pygame_screen.get_height())
+        #      props = WindowProperties.getDefault()
+        #     props.set_size(self.pygame_screen.get_width(), self.pygame_screen.get_height())
         self.makeDefaultPipe()
-        self.openMainWindow(props=props, gsg=None, keepCamera=True)
+        #    self.openMainWindow(props=props, gsg=None, keepCamera=True)
 
         self.disableMouse()
         
@@ -129,7 +129,7 @@ class Game:
         # Check for collisions between player and debris
         hits = pygame.sprite.spritecollide(self.player, self.collidables, False, pygame.sprite.collide_circle)
         if hits:
-            play_collision_sound()
+            # play_collision_sound()
             self.lcd.failure_message()
             self.score -= 1000
             if self.score <= 0:
@@ -144,7 +144,7 @@ class Game:
                 debris1 = debris_list[i]
                 debris2 = debris_list[j]
                 if pygame.sprite.collide_circle(debris1, debris2):
-                    play_collision_sound()
+                    # play_collision_sound()
                     if debris1.mass > 200 or debris2.mass > 200:
                         self.lcd.new_message()
                     # Elastic collision response

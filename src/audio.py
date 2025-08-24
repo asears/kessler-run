@@ -14,15 +14,15 @@ def generate_background_music():
     snare = WhiteNoise().to_audio_segment(duration=100).apply_gain(-15).fade_out(50)
 
     # Generate a hi-hat sound
-    # hi_hat = WhiteNoise().to_audio_segment(duration=50).high_pass_filter(10000).apply_gain(-20).fade_out(25)
+    hi_hat = WhiteNoise().to_audio_segment(duration=50).high_pass_filter(10000).apply_gain(-20).fade_out(25)
 
     # Create a simple beat pattern
     beat = AudioSegment.silent(duration=beat_duration * 4)
     for i in range(4):
         beat = beat.overlay(kick, position=i * beat_duration)
         beat = beat.overlay(snare, position=(i + 0.5) * beat_duration)
-        # beat = beat.overlay(hi_hat, position=(i + 0.25) * beat_duration)
-        # beat = beat.overlay(hi_hat, position=(i + 0.75) * beat_duration)
+        beat = beat.overlay(hi_hat, position=(i + 0.25) * beat_duration)
+        beat = beat.overlay(hi_hat, position=(i + 0.75) * beat_duration)
 
     beat = beat * 2 # 8 beats
 
@@ -57,7 +57,7 @@ def generate_pan_hit_sound():
     # Simulate a pan hit with a spoon
     spoon_hit = Square(1500).to_audio_segment(duration=50).apply_gain(-10)
    #  pan_reverb = Sine(200).to_audio_segment(duration=300).apply_gain(-20).fade_out(250)
-    pan_hit_sound = spoon_hit# .overlay(pan_reverb)
+    pan_hit_sound = spoon_hit#.overlay(pan_reverb)
 
     # Export to a buffer
     buf = io.BytesIO()

@@ -3,7 +3,7 @@ import pygame
 # from panda3d.core import WindowProperties, GraphicsPipe, GraphicsEngine, FrameBufferProperties
 from direct.showbase.ShowBase import ShowBase
 from settings import WIDTH, HEIGHT, TITLE, FPS
-from sprites import Player, Debris, Star, Earth, Satellite, GreenScreenLCD, Asteroid, AbandonedShip
+from sprites import Player, Debris, Star, Earth, Satellite, GreenScreenLCD, AbandonedShip
 from audio import play_background_music, play_collision_sound, play_blastoff_sound
 
 class PandaGame(ShowBase):
@@ -43,11 +43,12 @@ class Game:
         self.clock = pygame.time.Clock()
         self.running = True
         self.font_name = pygame.font.match_font('arial')
-        self.score = 10000
-        self.game_state = "TITLE" # Can be TITLE, PLAYING, GAME_OVER
         self.panda_app = PandaGame(self.screen)
+        self.init_game()
 
-    def new(self):
+    def init_game(self):
+        self.score = 10000
+        self.game_state = "TITLE"  # Can be TITLE, PLAYING, GAME_OVER
         self.all_sprites = pygame.sprite.Group()
         self.debris_group = pygame.sprite.Group()
         self.star_group = pygame.sprite.Group()
@@ -75,15 +76,11 @@ class Game:
             self.all_sprites.add(debris)
             self.debris_group.add(debris)
             self.collidables.add(debris)
+            
         for _ in range(50):
             star = Star()
             self.all_sprites.add(star)
             self.star_group.add(star)
-        
-        for _ in range(3):
-            asteroid = Asteroid()
-            self.all_sprites.add(asteroid)
-            self.collidables.add(asteroid)
         
         for _ in range(2):
             ship = AbandonedShip()
@@ -97,7 +94,6 @@ class Game:
 
         play_background_music()
         self.panda_app.taskMgr.add(self.update_panda, "update_panda")
-        asyncio.run(self.run())
 
     async def run(self):
         self.playing = True
@@ -192,7 +188,7 @@ class Game:
                         self.game_state = "PLAYING"
                         play_blastoff_sound()
                     elif self.game_state == "GAME_OVER":
-                        self.new()
+                        self.init_game()
 
     def draw(self):
         self.screen.fill((10, 10, 40)) # Dark blue space color
@@ -222,5 +218,5 @@ class Game:
 
 if __name__ == '__main__':
     g = Game()
-    g.new()
+    asyncio.run(g.run())
     pygame.quit()

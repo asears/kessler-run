@@ -1,0 +1,17 @@
+panda3d
+pygame
+pydub
+numpy
+scipy
+PyOpenGL
+PyOpenGL_accelerate
+Pillow
+httpx
+#uvloop
+async-timeout
+aiofiles
+python-dotenv
+uv
+ruff
+ty
+debugpy

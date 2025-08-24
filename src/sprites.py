@@ -1,11 +1,13 @@
 import pygame
 import random
 from settings import WIDTH, HEIGHT, PLAYER_SPEED, DEBRIS_SPEED_MIN, DEBRIS_SPEED_MAX
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
+import math
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 IMAGES_DIR = ASSETS_DIR / "images"
+NASA_TXT = ASSETS_DIR / "nasa.txt"
 
 class Star(pygame.sprite.Sprite):
     def __init__(self):
@@ -23,6 +25,30 @@ class Star(pygame.sprite.Sprite):
             self.rect.x = random.randrange(WIDTH)
             self.rect.y = random.randrange(-10, -1)
             self.speed = random.randint(1, 3)
+
+class Earth(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((WIDTH * 1.5, WIDTH * 1.5)).convert_alpha()
+        self.image.fill((0,0,0,0))
+        pygame.draw.circle(self.image, (0, 100, 255), (int(WIDTH * 0.75), int(WIDTH * 0.75)), int(WIDTH * 0.75))
+        self.rect = self.image.get_rect(center=(WIDTH / 2, HEIGHT + WIDTH * 0.6))
+
+class Satellite(pygame.sprite.Sprite):
+    def __init__(self, earth_rect):
+        super().__init__()
+        self.image = pygame.Surface((16, 16)).convert_alpha()
+        self.image.fill((200, 200, 200))
+        self.rect = self.image.get_rect()
+        self.earth_rect = earth_rect
+        self.angle = random.uniform(0, 360)
+        self.distance = random.uniform(WIDTH * 0.6, WIDTH * 0.7)
+        self.speed = random.uniform(0.5, 1.5)
+
+    def update(self, *args, **kwargs):
+        self.angle += self.speed
+        self.rect.centerx = self.earth_rect.centerx + self.distance * math.cos(math.radians(self.angle))
+        self.rect.centery = self.earth_rect.centery + self.distance * math.sin(math.radians(self.angle))
 
 def create_spaceship_image():
     img = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
@@ -52,6 +78,42 @@ def create_debris_image(size):
     image_path = IMAGES_DIR / f"debris_{size}.png"
     img.save(image_path)
     return pygame.image.load(image_path).convert_alpha()
+
+class GreenScreenLCD(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((WIDTH, 80))
+        self.image.fill((0, 255, 0))
+        self.rect = self.image.get_rect(bottomleft=(0, HEIGHT))
+        self.font = pygame.font.Font(pygame.font.match_font('monospace'), 16)
+        self.phrases = self.load_phrases()
+        self.current_phrase = ""
+        self.text_surface = self.font.render("", True, (0, 0, 0))
+        self.last_update = pygame.time.get_ticks()
+        self.scroll_speed = 50 # milliseconds per character
+        self.char_index = 0
+
+    def load_phrases(self):
+        with open(NASA_TXT, "r") as f:
+            return [line.strip() for line in f.readlines()]
+
+    def new_message(self):
+        self.current_phrase = random.choice(self.phrases)
+        self.char_index = 0
+
+    def update(self, *args, **kwargs):
+        now = pygame.time.get_ticks()
+        if now - self.last_update > self.scroll_speed:
+            self.last_update = now
+            if self.char_index < len(self.current_phrase):
+                self.char_index += 1
+            else:
+                self.new_message()
+
+        self.image.fill((20, 100, 20))
+        text = self.current_phrase[:self.char_index]
+        self.text_surface = self.font.render(text, True, (0, 255, 0))
+        self.image.blit(self.text_surface, (10, 10))
 
 class Player(pygame.sprite.Sprite):
     def __init__(self):

@@ -1,5 +1,5 @@
 from pydub import AudioSegment
-from pydub.generators import Sine, Square, Triangle, Sawtooth
+from pydub.generators import Sine, Square, Triangle, Sawtooth, WhiteNoise
 import pygame
 import io
 
@@ -10,9 +10,21 @@ def generate_background_music():
     # Generate a kick drum sound
     kick = Sine(60).to_audio_segment(duration=100).apply_gain(-10).fade_out(50)
     
+    # Generate a snare sound
+    snare = WhiteNoise().to_audio_segment(duration=100).apply_gain(-15).fade_out(50)
+
+    # Generate a hi-hat sound
+    hi_hat = WhiteNoise().to_audio_segment(duration=50).high_pass_filter(10000).apply_gain(-20).fade_out(25)
+
     # Create a simple beat pattern
-    beat = kick + AudioSegment.silent(duration=beat_duration - 100)
-    beat = beat * 8 # 8 beats
+    beat = AudioSegment.silent(duration=beat_duration * 4)
+    for i in range(4):
+        beat = beat.overlay(kick, position=i * beat_duration)
+        beat = beat.overlay(snare, position=(i + 0.5) * beat_duration)
+        beat = beat.overlay(hi_hat, position=(i + 0.25) * beat_duration)
+        beat = beat.overlay(hi_hat, position=(i + 0.75) * beat_duration)
+
+    beat = beat * 2 # 8 beats
 
     # Generate a more ambient, spacey tune
     bass = Sawtooth(110).to_audio_segment(duration=beat_duration * 8).fade_in(1000).fade_out(1000) - 10

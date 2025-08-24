@@ -1,7 +1,7 @@
 import asyncio
 import pygame
 from settings import WIDTH, HEIGHT, TITLE, FPS
-from sprites import Player, Debris, Star
+from sprites import Player, Debris, Star, Earth, Satellite, GreenScreenLCD
 from audio import play_background_music, play_collision_sound, play_blastoff_sound
 
 class Game:
@@ -20,8 +20,22 @@ class Game:
         self.all_sprites = pygame.sprite.Group()
         self.debris_group = pygame.sprite.Group()
         self.star_group = pygame.sprite.Group()
+        self.earth_group = pygame.sprite.Group()
+        self.satellite_group = pygame.sprite.Group()
+        self.lcd_group = pygame.sprite.Group()
+
         self.player = Player()
         self.all_sprites.add(self.player)
+        
+        self.earth = Earth()
+        self.all_sprites.add(self.earth)
+        self.earth_group.add(self.earth)
+
+        for _ in range(5):
+            satellite = Satellite(self.earth.rect)
+            self.all_sprites.add(satellite)
+            self.satellite_group.add(satellite)
+
         for _ in range(10):
             debris = Debris()
             self.all_sprites.add(debris)
@@ -30,6 +44,12 @@ class Game:
             star = Star()
             self.all_sprites.add(star)
             self.star_group.add(star)
+        
+        self.lcd = GreenScreenLCD()
+        self.all_sprites.add(self.lcd)
+        self.lcd_group.add(self.lcd)
+        self.lcd.new_message()
+
         play_background_music()
         asyncio.run(self.run())
 
@@ -60,6 +80,8 @@ class Game:
                 debris2 = debris_list[j]
                 if pygame.sprite.collide_circle(debris1, debris2):
                     play_collision_sound()
+                    if debris1.mass > 200 or debris2.mass > 200:
+                        self.lcd.new_message()
                     # Elastic collision response
                     v1 = debris1.velocity
                     v2 = debris2.velocity
@@ -108,6 +130,8 @@ class Game:
     def draw(self):
         self.screen.fill((10, 10, 40)) # Dark blue space color
         self.star_group.draw(self.screen)
+        self.earth_group.draw(self.screen)
+        self.satellite_group.draw(self.screen)
         self.all_sprites.draw(self.screen)
         if self.game_state == "TITLE":
             self.draw_text("Kessler Run", 48, (255, 255, 255), WIDTH / 2, HEIGHT / 4)
@@ -118,6 +142,7 @@ class Game:
             self.draw_text("GAME OVER", 48, (255, 0, 0), WIDTH / 2, HEIGHT / 4)
             self.draw_text(f"Final Score: {self.score}", 22, (255, 255, 255), WIDTH / 2, HEIGHT / 2)
 
+        self.lcd_group.draw(self.screen)
         pygame.display.flip()
 
     def draw_text(self, text, size, color, x, y):

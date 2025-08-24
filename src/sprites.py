@@ -1,13 +1,15 @@
 import pygame
 import random
 from settings import WIDTH, HEIGHT, PLAYER_SPEED, DEBRIS_SPEED_MIN, DEBRIS_SPEED_MAX
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 from pathlib import Path
 import math
+from typing import Tuple
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 IMAGES_DIR = ASSETS_DIR / "images"
 NASA_TXT = ASSETS_DIR / "nasa.txt"
+FAILURE_TXT = ASSETS_DIR / "failure.txt"
 
 class Star(pygame.sprite.Sprite):
     def __init__(self):
@@ -79,6 +81,47 @@ def create_debris_image(size):
     img.save(image_path)
     return pygame.image.load(image_path).convert_alpha()
 
+class Asteroid(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.size = random.randint(10, 30)
+        self.image = pygame.Surface((self.size, self.size)).convert_alpha()
+        self.image.fill((0,0,0,0))
+        pygame.draw.polygon(self.image, (139, 69, 19), 
+                            [(random.randint(0, self.size), random.randint(0, self.size)) for _ in range(7)])
+        self.rect = self.image.get_rect()
+        self.radius = int(self.rect.width * .85 / 2)
+        self.rect.x = random.randrange(WIDTH - self.rect.width)
+        self.rect.y = random.randrange(-100, -40)
+        self.velocity = pygame.math.Vector2(random.uniform(-2, 2), random.uniform(1, 3))
+        self.mass = self.size * 15
+
+    def update(self, *args, **kwargs):
+        self.rect.move_ip(self.velocity)
+        if self.rect.top > HEIGHT + 10 or self.rect.left < -25 or self.rect.right > WIDTH + 20:
+            self.rect.x = random.randrange(WIDTH - self.rect.width)
+            self.rect.y = random.randrange(-100, -40)
+            self.velocity = pygame.math.Vector2(random.uniform(-2, 2), random.uniform(1, 3))
+
+class AbandonedShip(pygame.sprite.Sprite):
+    def __init__(self):
+        super().__init__()
+        self.image = pygame.transform.rotate(create_spaceship_image(), random.randint(0, 360))
+        self.image.set_alpha(128)
+        self.rect = self.image.get_rect()
+        self.radius = int(self.rect.width * .85 / 2)
+        self.rect.x = random.randrange(WIDTH - self.rect.width)
+        self.rect.y = random.randrange(-200, -50)
+        self.velocity = pygame.math.Vector2(random.uniform(-1, 1), random.uniform(1, 2))
+        self.mass = 100
+
+    def update(self, *args, **kwargs):
+        self.rect.move_ip(self.velocity)
+        if self.rect.top > HEIGHT + 10 or self.rect.left < -25 or self.rect.right > WIDTH + 20:
+            self.rect.x = random.randrange(WIDTH - self.rect.width)
+            self.rect.y = random.randrange(-200, -50)
+            self.velocity = pygame.math.Vector2(random.uniform(-1, 1), random.uniform(1, 2))
+
 class GreenScreenLCD(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
@@ -86,33 +129,55 @@ class GreenScreenLCD(pygame.sprite.Sprite):
         self.image.fill((0, 255, 0))
         self.rect = self.image.get_rect(bottomleft=(0, HEIGHT))
         self.font = pygame.font.Font(pygame.font.match_font('monospace'), 16)
-        self.phrases = self.load_phrases()
+        self.phrases = self.load_phrases(NASA_TXT)
+        self.failure_phrases = self.load_phrases(FAILURE_TXT)
         self.current_phrase = ""
         self.text_surface = self.font.render("", True, (0, 0, 0))
         self.last_update = pygame.time.get_ticks()
-        self.scroll_speed = 50 # milliseconds per character
+        self.scroll_speed = 150 # milliseconds per character
         self.char_index = 0
+        self.flashing = False
+        self.flash_color: Tuple[int, int, int] = (255, 0, 0)
+        self.flash_timer = 0
 
-    def load_phrases(self):
-        with open(NASA_TXT, "r") as f:
+    def load_phrases(self, file_path):
+        with open(file_path, "r") as f:
             return [line.strip() for line in f.readlines()]
 
     def new_message(self):
         self.current_phrase = random.choice(self.phrases)
         self.char_index = 0
 
+    def failure_message(self):
+        self.current_phrase = random.choice(self.failure_phrases)
+        self.char_index = len(self.current_phrase)
+        self.flashing = True
+        self.flash_timer = pygame.time.get_ticks()
+
     def update(self, *args, **kwargs):
         now = pygame.time.get_ticks()
-        if now - self.last_update > self.scroll_speed:
-            self.last_update = now
-            if self.char_index < len(self.current_phrase):
-                self.char_index += 1
-            else:
-                self.new_message()
 
-        self.image.fill((20, 100, 20))
+        if self.flashing:
+            if now - self.flash_timer < 2000: # Flash for 2 seconds
+                if (now // 200) % 2 == 0:
+                    self.flash_color = (255, 0, 0) # Red
+                else:
+                    self.flash_color = (255, 255, 0) # Yellow
+                self.image.fill(self.flash_color)
+            else:
+                self.flashing = False
+                self.new_message()
+        else:
+            if now - self.last_update > self.scroll_speed:
+                self.last_update = now
+                if self.char_index < len(self.current_phrase):
+                    self.char_index += 1
+                else:
+                    self.new_message()
+            self.image.fill((20, 100, 20))
+
         text = self.current_phrase[:self.char_index]
-        self.text_surface = self.font.render(text, True, (0, 255, 0))
+        self.text_surface = self.font.render(text, True, (0, 255, 0) if not self.flashing else (0,0,0))
         self.image.blit(self.text_surface, (10, 10))
 
 class Player(pygame.sprite.Sprite):

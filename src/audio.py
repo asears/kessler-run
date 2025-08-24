@@ -33,6 +33,10 @@ def generate_background_music():
     
     background_music = bass.overlay(harmony).overlay(melody).overlay(beat)
     
+    # Add some guitar
+    guitar = Sine(330).to_audio_segment(duration=beat_duration * 2).fade_in(500).fade_out(500) - 12
+    background_music = background_music.overlay(guitar, position=beat_duration * 4)
+
     # Export to a buffer
     buf = io.BytesIO()
     background_music.export(buf, format="wav")
@@ -46,6 +50,18 @@ def generate_collision_sound():
     # Export to a buffer
     buf = io.BytesIO()
     noise.export(buf, format="wav")
+    buf.seek(0)
+    return buf
+
+def generate_pan_hit_sound():
+    # Simulate a pan hit with a spoon
+    spoon_hit = Square(1500).to_audio_segment(duration=50).apply_gain(-10)
+    pan_reverb = Sine(200).to_audio_segment(duration=300).apply_gain(-20).fade_out(250)
+    pan_hit_sound = spoon_hit.overlay(pan_reverb)
+
+    # Export to a buffer
+    buf = io.BytesIO()
+    pan_hit_sound.export(buf, format="wav")
     buf.seek(0)
     return buf
 
@@ -66,7 +82,7 @@ def play_background_music():
     pygame.mixer.music.play(loops=-1)
 
 def play_collision_sound():
-    sound_buffer = generate_collision_sound()
+    sound_buffer = generate_pan_hit_sound()
     sound = pygame.mixer.Sound(sound_buffer)
     sound.play()
 

@@ -1,3 +1,4 @@
+--extra-index-url https://archive.panda3d.org/branches/release/1.10.x
 panda3d
 pygame
 pydub
@@ -7,7 +8,6 @@ PyOpenGL
 PyOpenGL_accelerate
 Pillow
 httpx
-#uvloop
 async-timeout
 aiofiles
 python-dotenv
